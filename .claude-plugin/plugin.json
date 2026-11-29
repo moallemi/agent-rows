@@ -1,0 +1,14 @@
+{
+  "name": "agent-rows",
+  "version": "0.1.0",
+  "description": "Lists every running subagent above the prompt: model, effort, elapsed time, tokens and context fill, checkout and branch, and what it is doing.",
+  "author": {
+    "name": "Reza Moallemi",
+    "url": "https://github.com/moallemi"
+  },
+  "homepage": "https://github.com/moallemi/agent-rows",
+  "repository": "https://github.com/moallemi/agent-rows",
+  "license": "MIT",
+  "keywords": ["subagents", "agents", "status", "context", "tokens", "git"],
+  "types": "./types/index.d.ts"
+}
