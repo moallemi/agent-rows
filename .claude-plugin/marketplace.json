@@ -1,0 +1,17 @@
+{
+  "name": "agent-rows",
+  "owner": {
+    "name": "Reza Moallemi",
+    "url": "https://github.com/moallemi"
+  },
+  "metadata": {
+    "description": "Claude Code plugin that lists running subagents above the prompt."
+  },
+  "plugins": [
+    {
+      "name": "agent-rows",
+      "source": "./",
+      "description": "Lists every running subagent above the prompt: model, effort, elapsed time, tokens and context fill, checkout and branch, and what it is doing."
+    }
+  ]
+}
