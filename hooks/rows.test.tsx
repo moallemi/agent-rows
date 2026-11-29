@@ -80,7 +80,7 @@ function textOf(node: unknown): string {
 function rowsOf(tree: unknown): Drawn[] {
   const node = tree as (Drawn & { part?: { plugin?: string } }) | string | null
   if (node === null || typeof node !== 'object') return []
-  if (node.part?.plugin === 'agent-rows') {
+  if (node.part?.plugin === 'moallemi-agent-rows') {
     return ((node.children ?? []) as Drawn[]).filter(child => child?.type === 'Text')
   }
   return (node.children ?? []).flatMap(rowsOf)
@@ -88,7 +88,7 @@ function rowsOf(tree: unknown): Drawn[] {
 
 function band(view: { agentId?: string } = {}) {
   return {
-    plugin: 'agent-rows',
+    plugin: 'moallemi-agent-rows',
     surface: 'terminal' as const,
     component: 'AbovePrompt' as const,
     props: {

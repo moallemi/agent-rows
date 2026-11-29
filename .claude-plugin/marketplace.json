@@ -9,7 +9,7 @@
   },
   "plugins": [
     {
-      "name": "agent-rows",
+      "name": "moallemi-agent-rows",
       "source": "./",
       "description": "Lists every running subagent above the prompt: model, effort, elapsed time, tokens and context fill, checkout and branch, and what it is doing."
     }

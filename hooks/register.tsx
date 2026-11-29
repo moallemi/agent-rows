@@ -4,11 +4,11 @@ import type { AgentInfo, EngineInterface, Register, Timer, ToolCallInput } from 
 import type { AgentRow, SessionView } from '../types'
 
 // One record per agent id: what its spawn, its model requests and its tool calls told us.
-const agents = atom({ plugin: 'agent-rows', key: 'agents' } as const, {} as Record<string, AgentRow>)
+const agents = atom({ plugin: 'moallemi-agent-rows', key: 'agents' } as const, {} as Record<string, AgentRow>)
 // The session's own repo and branch.
-const session = atom({ plugin: 'agent-rows', key: 'session' } as const, {} as SessionView)
+const session = atom({ plugin: 'moallemi-agent-rows', key: 'session' } as const, {} as SessionView)
 // Bumped by the timer while agents are listed, so elapsed times move and ended agents leave.
-const tick = atom({ plugin: 'agent-rows', key: 'tick' } as const, 0)
+const tick = atom({ plugin: 'moallemi-agent-rows', key: 'tick' } as const, 0)
 
 const TICK_MS = 5000
 // An idle agent stays listed this long after its last response, as the agent panel keeps it.

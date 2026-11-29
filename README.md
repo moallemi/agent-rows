@@ -1,4 +1,4 @@
-# agent-rows
+# moallemi-agent-rows
 
 A Claude Code plugin that shows your running subagents above the prompt, one row
 each, nested under the agent that started them:
@@ -21,7 +21,7 @@ panel, so these rows sit directly above the input box instead.
 At the prompt of a Claude Code terminal session:
 
 ```
-/plugin install agent-rows --marketplace moallemi/agent-rows
+/plugin install moallemi-agent-rows --marketplace moallemi/agent-rows
 ```
 
 Answer `y` to add the marketplace, then pick a scope (user scope makes it load in
@@ -30,7 +30,7 @@ every session).
 From a shell:
 
 ```bash
-claude plugin install agent-rows --marketplace moallemi/agent-rows
+claude plugin install moallemi-agent-rows --marketplace moallemi/agent-rows
 ```
 
 In the desktop app, where `/plugin` does not run: click **+** next to the prompt

@@ -27,6 +27,6 @@ export type SessionView = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'agent-rows': { agents: Record<string, AgentRow>; session: SessionView; tick: number }
+    'moallemi-agent-rows': { agents: Record<string, AgentRow>; session: SessionView; tick: number }
   }
 }
