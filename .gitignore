@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+._*
+
+# Logs and caches
+*.log
+*.tsbuildinfo
+node_modules/
+
+# Local environment
+.env
+.env.*
