@@ -7,8 +7,6 @@ export type AgentRow = {
   seenAt?: number
   model?: string
   effort?: string | number
-  /** Input tokens its last response was answered over: how full its context is. */
-  tokens?: number
   /** What its last tool call was doing. */
   activity?: string
   /** The git toplevel it works in, once it has touched one that is not the session's. */

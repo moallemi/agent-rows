@@ -6,23 +6,16 @@ const WS = '/work/site'
 const REPO = '/work/my-app'
 const TOP = `${REPO}/.worktrees/part-a`
 
-type Usage = {
-  input_tokens: number
-  output_tokens: number
-  cache_read_input_tokens: number
-  cache_creation_input_tokens: number
-  model: string
-} | null
-
 // What the test changes as it goes: the agents the engine lists, the branch the
-// worktree is on, the usage the next response reports, the id the next spawn gets.
-type World = { list: AgentInfo[]; branch: string; usage: Usage; nextId: string; spawnModel: string }
+// worktree is on, the id the next spawn gets.
+type World = { list: AgentInfo[]; branch: string; nextId: string; spawnModel: string }
 
 type AgentExtras = {
   parentId?: string
   status?: AgentInfo['status']
   description?: string
   contextWindowSize?: number
+  tokenCount?: number
 }
 
 // A complete AgentInfo, as the engine lists one, with the fields the mod reads overridable.
@@ -62,7 +55,7 @@ function engine(on: On, world: World): void {
   on('agent.list', () => ({ value: world.list }))
   on('agent.spawn', () => ({ model: world.spawnModel, agentId: world.nextId }))
   on('turn.step', async function* (_, e) {
-    return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn' as const, usage: world.usage }
+    return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn' as const, usage: null }
   })
 }
 
@@ -115,7 +108,6 @@ test('live agents are listed nested, each with its model, tokens, checkout and a
   const world: World = {
     list: [],
     branch: 'feature/part-a',
-    usage: null,
     nextId: 'lead',
     spawnModel: 'claude-opus-5-5',
   }
@@ -129,18 +121,12 @@ test('live agents are listed nested, each with its model, tokens, checkout and a
   await $.agent.spawn(spawn as unknown as Parameters<Engine['agent']['spawn']>[0])
   world.list = [
     agent('lead', 'coordinator', { description: 'Ship the settings page', status: 'waiting' }),
-    agent('b1', 'builder', { parentId: 'lead', contextWindowSize: 1_000_000 }),
+    // The engine counts 74k tokens for the builder.
+    agent('b1', 'builder', { parentId: 'lead', contextWindowSize: 1_000_000, tokenCount: 74_000 }),
     agent('old', 'planner', { status: 'completed' }),
   ]
 
-  // The builder: one request answered over 74k tokens, then a shell call in its worktree.
-  world.usage = {
-    input_tokens: 1000,
-    output_tokens: 500,
-    cache_read_input_tokens: 70_000,
-    cache_creation_input_tokens: 3000,
-    model: 'claude-sonnet-5-5',
-  }
+  // The builder: one request, then a shell call in its worktree.
   await step($, 'b1', 'claude-sonnet-5-5')
   await $.tool.call({
     tool: 'Bash',
@@ -148,10 +134,6 @@ test('live agents are listed nested, each with its model, tokens, checkout and a
     description: 'Running the unit tests',
     agentId: 'b1',
   })
-
-  // A response that carried no usage leaves the tokens as they were.
-  world.usage = null
-  await step($, 'b1', 'claude-sonnet-5-5')
 
   await clock.advance(125_000)
 
@@ -162,7 +144,7 @@ test('live agents are listed nested, each with its model, tokens, checkout and a
   const [lead = '', builder = ''] = rows
   // The lead: its type, the model its spawn named, the session's repo and branch, its task.
   expect(lead).toMatch(/^○ coordinator\s+Opus 5\.5\s+2m\s+site - main\s+Ship the settings page$/)
-  // The builder: under a tree mark, with everything its request and its call told.
+  // The builder: under a tree mark, with its request's model, the engine's count, and its call.
   expect(builder).toMatch(
     /^└ ○ builder\s+Sonnet 5\.5 - high\s+2m\s+74k\s+7%\s+my-app - feature\/part-a\s+Running the unit tests$/,
   )
@@ -189,15 +171,8 @@ test('live agents are listed nested, each with its model, tokens, checkout and a
 
 test('an agent the engine reports no window for shows tokens and no percentage', async ($, on) => {
   const world: World = {
-    list: [agent('h1', 'Explore')],
+    list: [agent('h1', 'Explore', { tokenCount: 12_000 })],
     branch: 'main',
-    usage: {
-      input_tokens: 2000,
-      output_tokens: 10,
-      cache_read_input_tokens: 10_000,
-      cache_creation_input_tokens: 0,
-      model: 'claude-haiku-5-5',
-    },
     nextId: 'h1',
     spawnModel: 'claude-haiku-5-5',
   }
@@ -216,15 +191,8 @@ test('an agent the engine reports no window for shows tokens and no percentage',
 
 test('the percentage is a share of the window the engine reports for the agent', async ($, on) => {
   const world: World = {
-    list: [agent('f1', 'general-purpose', { contextWindowSize: 200_000 })],
+    list: [agent('f1', 'general-purpose', { contextWindowSize: 200_000, tokenCount: 160_000 })],
     branch: 'main',
-    usage: {
-      input_tokens: 0,
-      output_tokens: 10,
-      cache_read_input_tokens: 160_000,
-      cache_creation_input_tokens: 0,
-      model: 'claude-sonnet-5-5',
-    },
     nextId: 'f1',
     spawnModel: 'claude-sonnet-5-5',
   }
@@ -246,7 +214,6 @@ test('with no live agent the band is left to the engine, and an idle one leaves 
   const world: World = {
     list: [agent('done', 'planner', { status: 'completed' })],
     branch: 'main',
-    usage: null,
     nextId: 'i1',
     spawnModel: 'claude-opus-5-5',
   }
@@ -281,7 +248,7 @@ test('with no live agent the band is left to the engine, and an idle one leaves 
 })
 
 test('a band already on screen gains a row when an agent starts and loses it when the agent ends', async ($, on) => {
-  const world: World = { list: [], branch: 'main', usage: null, nextId: 'n1', spawnModel: 'claude-opus-5-5' }
+  const world: World = { list: [], branch: 'main', nextId: 'n1', spawnModel: 'claude-opus-5-5' }
   engine(on, world)
   const clock = mock.clock(on, { now: 1000 })
 
@@ -303,4 +270,35 @@ test('a band already on screen gains a row when an agent starts and loses it whe
   await clock.advance(5000)
   expect(rowsOf(await ui.drawn()).length).toBe(0)
   await ui.unmount()
+})
+
+test('the tokens are the engine count the agent panel shows, rounded to one decimal', async ($, on) => {
+  // The case that differed: the panel showed 179.2k where the row had 178k.
+  const world: World = {
+    list: [agent('g1', 'general-purpose', { contextWindowSize: 1_000_000, tokenCount: 179_192 })],
+    branch: 'main',
+    nextId: 'g1',
+    spawnModel: 'claude-fable-5-2',
+  }
+  engine(on, world)
+  mock.clock(on, { now: 5000 })
+
+  await $.session.start({ cwd: WS, surface: 'terminal', isInteractive: true })
+  await step($, 'g1', 'claude-fable-5-2')
+
+  const ui = await $.ui.mount(band())
+  const [row = ''] = rowsOf(await ui.drawn()).map(textOf)
+  expect(row).toMatch(/\s179\.2k\s+17%\s/)
+  await ui.unmount()
+
+  // Rounded, not cut: 74,960 is 75k, and 999,960 is 1M, never 1000k.
+  world.list = [agent('g1', 'general-purpose', { tokenCount: 74_960 })]
+  const near = await $.ui.mount(band())
+  expect(rowsOf(await near.drawn()).map(textOf)[0]).toMatch(/\s75k\s/)
+  await near.unmount()
+
+  world.list = [agent('g1', 'general-purpose', { tokenCount: 999_960 })]
+  const million = await $.ui.mount(band())
+  expect(rowsOf(await million.drawn()).map(textOf)[0]).toMatch(/\s1M\s/)
+  await million.unmount()
 })

@@ -1,7 +1,7 @@
 {
   "name": "moallemi-agent-rows",
-  "version": "0.1.0",
-  "description": "Lists every running subagent above the prompt: model, effort, elapsed time, tokens and context fill, checkout and branch, and what it is doing.",
+  "version": "0.1.1",
+  "description": "Lists every running subagent above the prompt: model, effort, elapsed time, tokens and share of the context window, checkout and branch, and what it is doing.",
   "author": {
     "name": "Reza Moallemi",
     "url": "https://github.com/moallemi"

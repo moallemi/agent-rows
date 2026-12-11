@@ -43,8 +43,9 @@ box, then **Plugins**, **Add marketplace** with `moallemi/agent-rows`, then
 - **Model and effort**: from the agent's latest model request.
 - **Elapsed**: time since the agent was spawned, or since its first request the
   plugin saw.
-- **Tokens**: the input tokens of the agent's last response (uncached,
-  cache-read and cache-written together), which is how full its context is.
+- **Tokens**: the token count Claude Code keeps for the agent, the figure its
+  agent list shows (in Claude Code's words, "its latest request's input and all
+  its output").
 - **Percentage**: tokens over the context window Claude Code reports for the
   agent's model, green, then yellow past 75% and red past 90%. Where Claude Code
   reports no window, the row shows tokens without a percentage.

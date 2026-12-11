@@ -58,11 +58,11 @@ function elapsed(ms: number): string {
   return `${Math.floor(s / 86400)}d${two(Math.floor((s % 86400) / 3600))}`
 }
 
-// 950, 74k, 143.1k, 1.2M
-function tokenLabel(tokens: number | undefined): string {
+// 950, 74k, 143.1k, 1.2M: rounded to one decimal, as the agent panel rounds its own count.
+function tokenLabel(tokens: number): string {
   if (!tokens) return ''
-  if (tokens >= 1_000_000) return `${Math.floor(tokens / 100_000) / 10}M`
-  if (tokens >= 1000) return `${Math.floor(tokens / 100) / 10}k`
+  if (Math.round(tokens / 100) >= 10_000) return `${Math.round(tokens / 100_000) / 10}M`
+  if (tokens >= 1000) return `${Math.round(tokens / 100) / 10}k`
   return String(tokens)
 }
 
@@ -75,12 +75,12 @@ function oneLine(text: string): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, 200)
 }
 
-// How full the agent's context is, as a share of its model's window: the window the engine
-// reports for the agent. Where it reports none, the row shows tokens alone.
-function percentOf(row: AgentRow, agent: AgentInfo): number | undefined {
+// The engine's token count for the agent (the one its panel shows) as a share of the window
+// the engine reports for the agent's model. Where it reports none, the row shows tokens alone.
+function percentOf(agent: AgentInfo): number | undefined {
   const window = agent.contextWindowSize
-  if (!row.tokens || !window) return undefined
-  return Math.floor((row.tokens * 100) / window)
+  if (!agent.tokenCount || !window) return undefined
+  return Math.floor((agent.tokenCount * 100) / window)
 }
 
 // "my-app - feature/x": the agent's own checkout once it has one, else the session's.
@@ -347,7 +347,7 @@ export const register: Register = on => {
   }).catch(($, e, next) => next(e)) // a failure here never blocks the spawn
 
   // Every model request of a subagent's loop names the model and effort in force, and its
-  // response says how many tokens it was answered over: how full that agent's context is.
+  // response marks the agent as recently active.
   on('turn.step', async function* ($, e, next) {
     const id = e.agentId
     if (!id) return yield* next(e)
@@ -364,13 +364,7 @@ export const register: Register = on => {
     }
     const result = yield* next(e)
     try {
-      const usage = result.usage
-      await remember($, id, {
-        seenAt: await $.clock.now(),
-        tokens: usage
-          ? usage.input_tokens + usage.cache_read_input_tokens + usage.cache_creation_input_tokens
-          : undefined,
-      })
+      await remember($, id, { seenAt: await $.clock.now() })
     } catch {
       // As above.
     }
@@ -404,14 +398,14 @@ export const register: Register = on => {
     const viewed = e.props.view?.agentId
     const lines = arrange(shown).map(({ agent, prefix }) => {
       const row = known[agent.id] ?? {}
-      const percent = percentOf(row, agent)
+      const percent = percentOf(agent)
       return {
         agent,
         percent,
         name: `${prefix}${agent.id === viewed ? '●' : '○'} ${labelOf(agent)}`,
         model: modelLabel(row),
         elapsed: row.startedAt ? elapsed(now - row.startedAt) : '',
-        tokens: tokenLabel(row.tokens),
+        tokens: tokenLabel(agent.tokenCount),
         percentLabel: percent === undefined ? '' : `${percent}%`,
         where: whereOf(row, sess),
         // Before its first tool call, the task it was given.
@@ -430,7 +424,7 @@ export const register: Register = on => {
       <Box flexDirection="column">
         {lines.map(line => {
           const isViewed = line.agent.id === viewed
-          // green, then yellow past 75% of the window, red past 90%: the footer's own scale
+          // green, then yellow past 75% of the window, red past 90%
           const tone =
             line.percent === undefined
               ? {}
